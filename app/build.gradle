@@ -1,0 +1,96 @@
+plugins {
+    id 'com.android.application'
+    id 'org.jetbrains.kotlin.android'
+}
+
+// package.ps1 prepares a fresh, validated snapshot. Ordinary builds never consume it.
+def standaloneKey = providers.gradleProperty('spyStandalone').orNull
+def snapshot = null
+def standalone = null
+if (standaloneKey != null) {
+    if (!(standaloneKey ==~ /[0-9a-f]{32}/)) throw new GradleException('Invalid standalone snapshot')
+    snapshot = rootProject.file("build/packaging/${standaloneKey}")
+    standalone = new groovy.json.JsonSlurper().parse(new File(snapshot, 'config.json'), 'UTF-8')
+    if (!(standalone.applicationId ==~ /[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+/)) {
+        throw new GradleException('Invalid standalone application ID')
+    }
+    layout.buildDirectory.set(rootProject.layout.buildDirectory.dir("standalone/${standalone.applicationId}"))
+}
+
+android {
+    namespace 'dev.spy'
+    compileSdk 36
+    ndkVersion '28.2.13676358'
+    if (System.getenv('SPY_NDK')) ndkPath System.getenv('SPY_NDK')
+    else if (rootProject.file('.local/android-ndk-r28c/source.properties').exists()) {
+        ndkPath rootProject.file('.local/android-ndk-r28c').absolutePath
+    }
+
+    buildFeatures { buildConfig true }
+    defaultConfig {
+        applicationId 'dev.spy.lua'
+        minSdk 30
+        targetSdk 36
+        versionCode 4
+        versionName '1.0.0-rc4'
+        if (standalone != null) {
+            applicationId = standalone.applicationId
+            versionCode = standalone.versionCode
+            versionName = standalone.versionName
+        }
+        buildConfigField 'boolean', 'STANDALONE', String.valueOf(standalone != null)
+        buildConfigField 'boolean', 'NETWORK_ENABLED', String.valueOf(standalone == null || standalone.network)
+        ndk { abiFilters 'arm64-v8a', 'armeabi-v7a', 'x86_64', 'x86' }
+        testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
+    }
+    externalNativeBuild { ndkBuild { path file('src/main/cpp/Android.mk') } }
+    // One function catalog for Lua registration, the Android reference and Studio completion.
+    sourceSets.main.assets.srcDir rootProject.file('studio/public/api')
+    signingConfigs {
+        if (System.getenv('SPY_KEYSTORE')) {
+            release {
+                storeFile file(System.getenv('SPY_KEYSTORE'))
+                storePassword System.getenv('SPY_STORE_PASSWORD')
+                keyAlias System.getenv('SPY_KEY_ALIAS')
+                keyPassword System.getenv('SPY_KEY_PASSWORD')
+            }
+        }
+    }
+    buildTypes {
+        debug { applicationIdSuffix '.debug' }
+        preview {
+            initWith release
+            applicationIdSuffix '.preview'
+            versionNameSuffix '-preview'
+            signingConfig signingConfigs.debug
+            debuggable false
+            matchingFallbacks = ['release']
+        }
+        release {
+            if (System.getenv('SPY_KEYSTORE')) signingConfig signingConfigs.release
+            minifyEnabled false
+        }
+    }
+    if (standalone != null) {
+        // Only ship runtime files and the project's own sources, never the IDE samples.
+        sourceSets.main.assets.setSrcDirs([rootProject.file('studio/public/api'), new File(snapshot, 'assets')])
+        ['preview', 'release', 'debug'].each { variant ->
+            sourceSets[variant].res.srcDir new File(snapshot, 'res')
+            sourceSets[variant].manifest.srcFile new File(snapshot, 'AndroidManifest.xml')
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    kotlinOptions { jvmTarget = '17' }
+    packaging { resources.excludes += ['META-INF/DEPENDENCIES','META-INF/LICENSE.md','META-INF/NOTICE.md'] }
+    lint { abortOnError true }
+}
+
+dependencies {
+    implementation 'com.google.mlkit:text-recognition-chinese:16.0.1'
+    testImplementation 'junit:junit:4.13.2'
+    androidTestImplementation 'androidx.test:runner:1.6.2'
+    androidTestImplementation 'androidx.test.ext:junit:1.2.1'
+}

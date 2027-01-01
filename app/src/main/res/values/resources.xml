@@ -1,0 +1,13 @@
+<resources>
+    <string name="app_name">Spy Lua</string>
+    <string name="library_restore_detail">多选 Lua 脚本和模板，导出或恢复 ZIP</string>
+    <string name="service_name">Spy Lua · 自动化</string>
+    <string name="service_description">运行你选择的脚本时，读取当前应用显示的控件、截取屏幕以识别文字和图像，并执行点击、滑动和输入。打开配对后，已配对电脑也能查看屏幕和执行脚本。只运行可信脚本，随时可在此关闭。</string>
+    <style name="SpyTheme" parent="android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:fontFamily">sans</item>
+        <item name="android:colorAccent">#087E74</item>
+        <item name="android:windowBackground">#F5F7FA</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+    </style>
+</resources>

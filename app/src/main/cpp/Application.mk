@@ -1,0 +1,3 @@
+APP_PLATFORM := android-30
+APP_SUPPORT_FLEXIBLE_PAGE_SIZES := true
+APP_STL := none

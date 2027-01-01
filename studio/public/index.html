@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="spy-key" content="__STUDIO_SECRET__">
+  <title>Spy Studio · Lua 自动化</title>
+  <link rel="icon" href="/spy.svg">
+  <link rel="stylesheet" href="/theme.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <svg aria-hidden="true" class="sprite" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M6 4l13 8-13 8z" fill="currentColor"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14m8-14v14" stroke-width="3.8"/></symbol>
+    <symbol id="i-stop" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2" fill="currentColor"/></symbol>
+    <symbol id="i-up" viewBox="0 0 24 24"><path d="M4 15v5h16v-5M12 3v12m-6-6 6-6 6 6"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="M4 15v5h16v-5M12 3v12m-6-6 6 6 6-6"/></symbol>
+    <symbol id="i-phone" viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="3"/><path d="M11 18h2"/></symbol>
+    <symbol id="i-new" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 10a8 8 0 1 0-.6 5M20 4v6h-6"/></symbol>
+    <symbol id="i-code" viewBox="0 0 24 24"><path d="M7 7l-5 5 5 5m10-10 5 5-5 5M14 4l-4 16"/></symbol>
+    <symbol id="i-more" viewBox="0 0 24 24"><path d="M4 12h.1M12 12h.1M20 12h.1" stroke-width="3.2"/></symbol>
+    <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 3 3v1m0 3v.2"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M6 18 18 6"/></symbol>
+    <symbol id="i-scan" viewBox="0 0 24 24"><path d="M3 9V4h5m8 0h5v5M3 15v5h5m8 0h5v-5M4 12h16"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12l4 4L19 6"/></symbol>
+    <symbol id="i-debug" viewBox="0 0 24 24"><path d="M4 4v16l12-8Z"/><circle cx="18" cy="17" r="3" fill="currentColor"/></symbol>
+    <symbol id="i-step" viewBox="0 0 24 24"><path d="M4 6v12l10-6Z"/><path d="M18 5v14"/></symbol>
+  </svg>
+
+  <header class="top">
+    <div class="brand"><img alt="" src="/spy.svg"> Spy <span>Studio</span></div>
+    <div class="controls">
+      <button class="primary" id="run" title="运行当前脚本 (Ctrl+Enter)" disabled><svg><use href="#i-play"/></svg>运行</button>
+      <button id="runSelection" disabled title="只运行已选代码 (Ctrl+Shift+Enter)">运行选区</button>
+      <button id="pause" disabled><svg><use id="pauseIcon" href="#i-pause"/></svg><span>暂停</span></button>
+      <button id="stop" disabled title="停止运行 (Ctrl+.)"><svg><use href="#i-stop"/></svg>停止</button>
+    </div>
+    <div class="spacer"></div>
+    <button id="help" class="icon" title="使用帮助与快捷键" aria-label="帮助"><svg><use href="#i-help"/></svg></button>
+    <button id="pair" class="outlined"><i class="dot" id="pairDot"></i><span>连接设备</span></button>
+  </header>
+
+  <main>
+    <aside class="library">
+      <div class="tabs"><button id="workspaceTab" aria-pressed="true">工作区</button><button id="apiTab" aria-pressed="false">函数库</button></div>
+      <div id="workspace">
+        <div class="strip"><h2>本地脚本</h2>
+          <button id="import" class="icon" title="导入 .lua 或 .spy.json 项目文件" aria-label="导入脚本"><svg><use href="#i-up"/></svg></button>
+          <button id="create" class="icon" title="新建脚本" aria-label="新建脚本"><svg><use href="#i-new"/></svg></button>
+        </div>
+        <nav id="files" aria-label="本地脚本"></nav>
+        <div class="strip"><h2>脚本模板图</h2>
+          <button id="addImage" class="icon" title="添加 PNG 图片" aria-label="添加模板"><svg><use href="#i-new"/></svg></button>
+        </div>
+        <div id="images"></div>
+        <div class="strip"><h2>脚本示例</h2></div>
+        <div id="examples"></div>
+        <div class="spacer"></div>
+        <div class="hint local-note">保存在此浏览器，请定期导出项目</div>
+      </div>
+      <div id="reference" hidden>
+        <select id="apiGroup" aria-label="按类别筛选函数"></select>
+        <input type="search" aria-label="搜索函数" id="query" placeholder="搜索函数或功能">
+        <div class="hint">点击函数，将示例插入光标位置</div>
+        <div id="functions"></div>
+      </div>
+    </aside>
+
+    <section class="center">
+      <div class="bar">
+        <svg class="accent"><use href="#i-code"/></svg>
+        <strong id="filename">脚本编辑器</strong>
+        <span class="muted" id="saved"></span>
+        <div class="spacer"></div>
+        <button id="pull" disabled title="从手机读取脚本"><svg><use href="#i-down"/></svg>读取</button>
+        <button id="push" disabled title="保存脚本和模板到手机"><svg><use href="#i-up"/></svg>存到手机</button>
+        <button id="more" class="icon" popovertarget="menu" aria-label="脚本菜单" title="脚本操作"><svg><use href="#i-more"/></svg></button>
+        <div id="menu" popover>
+          <button id="rename">重命名</button>
+          <button id="duplicate">另存为副本</button>
+          <button id="export">导出 Lua 文件</button>
+          <button id="exportProject">导出项目（含模板）</button>
+          <button id="standalone">导出独立应用项目</button>
+          <button id="remove" class="danger">删除本地脚本</button>
+        </div>
+      </div>
+      <div class="debug-tools" role="toolbar" aria-label="Lua 调试">
+        <button id="syntax" disabled title="仅编译当前脚本，检查语法，不运行"><svg><use href="#i-check"/></svg>检查语法</button>
+        <button id="debug" disabled title="请先点行号添加断点"><svg><use href="#i-debug"/></svg>断点调试</button>
+        <button id="step" disabled title="执行至下一可执行行 (F10)"><svg><use href="#i-step"/></svg>单步</button>
+        <div class="spacer"></div>
+        <button id="toggleBreak" disabled title="当前行添加或移除断点 (F9)"><i class="dot"></i>断点 <span id="breakCount">0</span></button>
+        <button id="clearBreaks" class="icon" title="清除当前文件全部断点" aria-label="清除当前文件全部断点" disabled><svg><use href="#i-close"/></svg></button>
+      </div>
+      <div id="editor">
+        <div id="gutter" aria-hidden="true" title="点击行号添加或移除断点 (F9)"></div>
+        <div id="gutterMarks" aria-hidden="true"></div>
+        <div class="text-area">
+          <div id="focusLine" aria-hidden="true" hidden></div>
+          <pre id="paint" aria-hidden="true"></pre>
+          <textarea id="code" aria-label="Lua 脚本编辑器" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" wrap="off" disabled></textarea>
+          <div id="suggestions" hidden></div>
+        </div>
+      </div>
+      <div class="position"><span class="accent">Lua</span><span id="cursor"></span><div class="spacer"></div><button id="location" title="定位到当前断点或错误行" hidden></button><span id="editorTip">点击行号设断点 · F9</span></div>
+      <div class="console">
+        <div class="bar">
+          <strong>运行日志</strong>
+          <span id="execution" class="chip">未连接</span>
+          <span id="activeName" class="muted"></span>
+          <div class="spacer"></div>
+          <button id="variables" hidden>变量与调用栈</button>
+          <button id="copyLog">复制</button><button id="clearLog">清空</button>
+        </div>
+        <div id="logs" tabindex="0" aria-label="运行日志"></div>
+      </div>
+    </section>
+
+    <aside class="device">
+      <div class="bar">
+        <svg><use href="#i-phone"/></svg>
+        <strong>设备预览</strong>
+        <span class="muted" id="resolution"></span>
+        <div class="spacer"></div>
+        <button id="loadFrame" title="离线用本地 PNG 截图编写脚本"><svg><use href="#i-up"/></svg>载入截图</button>
+        <button id="live" aria-pressed="false" hidden>实时</button>
+        <button id="freeze" hidden title="截取无损 PNG 帧">定格</button>
+      </div>
+      <div class="preview-box" id="previewBox">
+        <div id="empty">
+          <div class="phone-outline"><svg><use href="#i-scan"/></svg></div>
+          <strong>等待设备连接</strong>
+          <p>在手机「工具与设置」中开启电脑配对<br>也可载入 PNG 截图离线编写脚本</p>
+          <button id="previewPair" class="outlined">配对设备</button>
+        </div>
+        <div id="frame" hidden>
+          <canvas id="screen" aria-label="手机屏幕，拖动可生成滑动或选取模板"></canvas>
+          <canvas id="overlay"></canvas>
+        </div>
+        <canvas id="loupe" width="135" height="135" hidden aria-hidden="true"></canvas>
+      </div>
+      <div class="inspector">
+        <div class="readout">
+          <span id="point">X — &nbsp; Y —</span><span id="pixel"></span><span id="color">#——————</span>
+          <div class="spacer"></div><span id="modeInfo">未取帧</span>
+        </div>
+        <div class="modes" id="modes">
+          <button data-mode="gesture" aria-pressed="true">手势</button>
+          <button data-mode="color">取色</button>
+          <button data-mode="crop">框图</button>
+          <button data-mode="nodes">控件</button>
+        </div>
+        <p id="tip" class="hint">点击或拖动画面生成代码，手机不会直接响应。</p>
+        <div id="node" hidden></div>
+        <button id="record" class="outlined" disabled>录制预览手势</button>
+        <button id="cancelRecord" hidden>放弃</button>
+        <p id="target" class="hint"></p>
+      </div>
+    </aside>
+  </main>
+
+  <dialog id="dialog">
+    <div class="row"><h1 id="title"></h1><div class="spacer"></div>
+      <button id="close" class="icon" aria-label="关闭"><svg><use href="#i-close"/></svg></button>
+    </div>
+    <div id="content"></div>
+    <div id="error" role="alert"></div>
+    <div id="actions"></div>
+  </dialog>
+  <div id="toast" role="status" hidden></div>
+  <input id="fileInput" type="file" accept=".lua,.spy.json" hidden>
+  <input id="pngInput" type="file" accept=".png" hidden>
+  <input id="frameInput" type="file" accept=".png" hidden>
+</body>
+</html>

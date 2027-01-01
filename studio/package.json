@@ -1,0 +1,12 @@
+{
+  "name": "spy-studio",
+  "private": true,
+  "version": "1.0.0-rc4",
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node --test test/*.test.mjs",
+    "test:browser": "node qa/browser.mjs"
+  }
+}

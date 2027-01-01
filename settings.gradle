@@ -1,0 +1,22 @@
+pluginManagement {
+    repositories {
+        if (providers.gradleProperty("spyOfflineRepo").isPresent()) {
+            maven { url = uri(new File(settingsDir, ".local/m2")) }
+        }
+        google()
+        mavenCentral()
+        gradlePluginPortal()
+    }
+}
+dependencyResolutionManagement {
+    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+    repositories {
+        if (providers.gradleProperty("spyOfflineRepo").isPresent()) {
+            maven { url = uri(new File(settingsDir, ".local/m2")) }
+        }
+        google()
+        mavenCentral()
+    }
+}
+rootProject.name = "SpyLua"
+include ':app'

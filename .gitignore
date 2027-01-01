@@ -1,0 +1,16 @@
+/.local/
+/.gradle/
+/.idea/
+**/build/
+**/.cxx/
+**/.kotlin/
+/.kotlin/
+local.properties
+*.iml
+*.keystore
+*.jks
+signing.properties
+node_modules/
+*.log
+/dist/
+.DS_Store

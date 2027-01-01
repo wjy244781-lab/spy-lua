@@ -1,0 +1,11 @@
+<resources>
+    <string name="ui_recent_log_count">最近 %1$d 行</string>
+    <string name="ui_daily_run_time">每天 %1$s</string>
+    <string name="ui_daily_summary">每天 %1$s · %2$s</string>
+    <string name="ui_no_schedule">未设置 · 支持每日或每周</string>
+    <string name="ui_permission_manage">管理%1$s权限</string>
+    <string name="ui_permission_request">授权%1$s</string>
+    <string name="recorder_steps">⠿  %1$d 步</string>
+    <string name="history_remember">保留最近 50 次运行记录</string>
+    <string name="schedules_active">启用 %1$d / %2$d · 使用手机本地时间</string>
+</resources>

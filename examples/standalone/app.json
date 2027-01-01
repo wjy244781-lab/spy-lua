@@ -1,0 +1,8 @@
+{
+  "applicationId": "dev.spy.demo",
+  "name": "本机计时",
+  "description": "运行一次三秒倒计时。结束后会把本次计时记录追加到工作区的 timer.jsonl，可在工具页查看。",
+  "versionCode": 1,
+  "versionName": "1.0.0",
+  "network": false
+}
